@@ -134,20 +134,25 @@ function updateKPIs(summary) {
     document.getElementById('kpiExport').textContent = formatKwh(summary.totalExport);
     document.getElementById('kpiSelfConsumption').textContent = (summary.selfConsumptionPct || 0) + '%';
 
-    var solarUsed = Math.max(0, (summary.totalConsumption || 0) - (summary.totalGrid || 0));
+    var totalSolar = summary.totalSolar || 0;
+    var totalExport = summary.totalExport || 0;
+    var solarUsed = Math.max(0, Math.min(totalSolar, totalSolar - totalExport));
+    if (solarUsed === 0 && summary.totalConsumption > 0 && summary.totalGrid !== undefined) {
+        solarUsed = Math.max(0, Math.min(totalSolar, (summary.totalConsumption || 0) - (summary.totalGrid || 0)));
+    }
     document.getElementById('kpiSolarUsed').textContent = formatKwh(solarUsed);
 
     var gridPct = summary.totalConsumption > 0
-        ? Math.round((summary.totalGrid / summary.totalConsumption) * 100)
+        ? Math.round(((summary.totalGrid || 0) / summary.totalConsumption) * 100)
         : 0;
     var solarUsedPct = summary.totalConsumption > 0
         ? Math.round((solarUsed / summary.totalConsumption) * 100)
         : 0;
-    var selfConsPct = summary.totalSolar > 0
-        ? Math.round((solarUsed / summary.totalSolar) * 100)
+    var selfConsPct = totalSolar > 0
+        ? Math.round((solarUsed / totalSolar) * 100)
         : 0;
-    var exportPct = summary.totalSolar > 0
-        ? Math.round((summary.totalExport / summary.totalSolar) * 100)
+    var exportPct = totalSolar > 0
+        ? Math.round((totalExport / totalSolar) * 100)
         : 0;
     document.getElementById('kpiSelfConsumption').textContent = selfConsPct + '%';
     document.getElementById('kpiGridSub').textContent = gridPct + '% del consum total';
@@ -364,14 +369,19 @@ function renderChart(canvasId, type, labels, datasets, options) {
 }
 
 function updateSummary(summary) {
-    var solarUsed = Math.max(0, (summary.totalConsumption || 0) - (summary.totalGrid || 0));
+    var totalSolar = summary.totalSolar || 0;
+    var totalExport = summary.totalExport || 0;
+    var solarUsed = Math.max(0, Math.min(totalSolar, totalSolar - totalExport));
+    if (solarUsed === 0 && summary.totalConsumption > 0 && summary.totalGrid !== undefined) {
+        solarUsed = Math.max(0, Math.min(totalSolar, (summary.totalConsumption || 0) - (summary.totalGrid || 0)));
+    }
     var days = summary.daysAnalyzed || 1;
     var div = function(v) { return days > 0 ? v / days : 0; };
     var selfConsPct = summary.totalConsumption > 0
         ? Math.round((solarUsed / summary.totalConsumption) * 100)
         : 0;
-    var solarUsedPct = summary.totalSolar > 0
-        ? Math.round((solarUsed / summary.totalSolar) * 100)
+    var solarUsedPct = totalSolar > 0
+        ? Math.round((solarUsed / totalSolar) * 100)
         : 0;
 
     document.getElementById('sumConsumption').textContent = formatKwh(summary.totalConsumption);

@@ -1,17 +1,12 @@
 require('dotenv').config();
 const database = require('../utils/database');
 const logger = require('../utils/logger');
+const configLoader = require('../utils/configLoader');
 const {
   interpolateConsumptionRows,
   interpolateBalanceRows,
   computeDaylightWindow,
 } = require('../utils/interpolationUtils');
-
-const GENERATOR_SCALES = {
-  'giravolt': 100,
-  'sala-polivalent': 1000,
-  'residencia': 1000,
-};
 
 /**
  * Corregeix consums (energia_total_wh) dels comptadors Shelly EM:
@@ -110,7 +105,7 @@ async function processBalances(dryRun = false) {
 
   for (const [key, rows] of byGroup) {
     const [userId, generatorCode] = key.split('|');
-    const scale = GENERATOR_SCALES[generatorCode] || 1;
+    const scale = configLoader.getGeneratorScale(generatorCode);
 
     // Override consumption_wh amb el consum real corregit per timestamp
     for (const row of rows) {

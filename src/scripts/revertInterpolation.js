@@ -1,12 +1,7 @@
 require('dotenv').config();
 const database = require('../utils/database');
 const logger = require('../utils/logger');
-
-const GENERATOR_SCALES = {
-  'giravolt': 100,
-  'sala-polivalent': 1000,
-  'residencia': 1000,
-};
+const configLoader = require('../utils/configLoader');
 
 const round = (v) => Math.round(v * 100) / 100;
 
@@ -154,7 +149,7 @@ async function revertBalances(client) {
   let restored = 0;
   for (const [key, rows] of byGroup) {
     const [userId, generatorCode] = key.split('|');
-    const scale = GENERATOR_SCALES[generatorCode] || 1;
+    const scale = configLoader.getGeneratorScale(generatorCode);
     const sorted = rows.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
     const anchor = sorted[0];
     const pct = parseFloat(anchor.participation_pct);

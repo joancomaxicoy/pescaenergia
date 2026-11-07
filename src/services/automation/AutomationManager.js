@@ -1,4 +1,5 @@
 const logger = require('../../utils/logger');
+const configLoader = require('../../utils/configLoader');
 const MemoryCache = require('./MemoryCache');
 const ScheduleEvaluator = require('./ScheduleEvaluator');
 const PowerEvaluator = require('./PowerEvaluator');
@@ -675,9 +676,13 @@ class AutomationManager {
       if (typeof data === 'object' && data !== null) {
         // Payload JSON (generadores)
         if (data.potenciaFotovoltaica !== undefined) {
-          this.memoryCache.updatePowerMetricByTopic(topic, data.potenciaFotovoltaica * 1000); // Convertir a W
+          const gen = configLoader.getGeneratorByTopic(topic);
+          const factor = (gen && gen.config && gen.config.power_unit === 'W') ? 1 : 1000; // Convertir a W si viene en kW
+          this.memoryCache.updatePowerMetricByTopic(topic, data.potenciaFotovoltaica * factor);
         } else if (data.potencia_circutor !== undefined) {
-          this.memoryCache.updatePowerMetricByTopic(topic, data.potencia_circutor * 1000); // Convertir a W
+          const gen = configLoader.getGeneratorByTopic(topic);
+          const factor = (gen && gen.config && gen.config.power_unit === 'W') ? 1 : 1000; // Convertir a W si viene en kW
+          this.memoryCache.updatePowerMetricByTopic(topic, data.potencia_circutor * factor);
         }
       } else if (typeof data === 'number') {
         // Payload numérico directo

@@ -426,7 +426,7 @@ class PoolService {
         cloradorSali: 'CloradorSali'
       };
       const shellyName = elementToShelly[element];
-      const topic = `shellies/${shellyName}/${cups} /relay/0/command`;
+      const topic = `shellies/balenya/${shellyName}/${cups}/relay/0/command`;
 
       this.logger.info('Controlant element de piscina via MQTT', {
         deviceId, element, action, topic

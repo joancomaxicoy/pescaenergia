@@ -1,7 +1,7 @@
 const PDFDocument = require('pdfkit');
 const path = require('path');
 
-const LOGO_PATH = path.join(__dirname, '../public/images/pescaenergia-logo-rgb.png');
+const LOGO_PATH = path.join(__dirname, '../public/images/balenya-logo.jpg');
 
 const DEVICE_NAMES = {
   'total': 'Total',

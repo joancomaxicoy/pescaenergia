@@ -991,12 +991,6 @@ router.get('/stats',
  *       403:
  *         description: No autorizado (no es admin)
  */
-const GENERATOR_SCALES = {
-  'giravolt': 100,
-  'sala-polivalent': 1000,
-  'residencia': 1000,
-};
-
 /**
  * @swagger
  * /api/admin/consumptions:
@@ -1124,7 +1118,7 @@ router.get('/consumptions',
           };
         }
         const pct = parseFloat(row.participation_pct) || 0;
-        const scale = GENERATOR_SCALES[row.generator_code] || 1;
+        const scale = configLoader.getGeneratorScale(row.generator_code);
         const allocated = parseFloat(row.allocated_wh) || 0;
         userIntervals[uid][key].gen += allocated * scale;
         userIntervals[uid][key].gen100 += pct > 0 ? allocated * scale * (100 / pct) : 0;

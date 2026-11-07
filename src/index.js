@@ -22,15 +22,17 @@ class PescaEnergiaBackend {
 
       // Inicializar el servicio completo de datos MQTT
       this.mqttDataService = new MqttDataService();
-      await this.mqttDataService.initialize();
-      await this.mqttDataService.start();
 
       // Registrar el servicio MQTT en el registry para acceso global
       mqttServiceRegistry.register(this.mqttDataService);
 
-      // Inicialitzar cache d'estat de la piscina (temps real, sense BBDD)
+      // Inicialitzar cache d'estat de la piscina ABANS de subscriure's a MQTT:
+      // així captura els missatges retained (potència actual) en connectar.
       const poolStateCache = require('./services/poolStateCache');
       poolStateCache.init();
+
+      await this.mqttDataService.initialize();
+      await this.mqttDataService.start();
 
       // Inicializar el servicio de plugs (que incluye el nuevo AutomationManager)
       const PlugsService = require('./services/plugsService');

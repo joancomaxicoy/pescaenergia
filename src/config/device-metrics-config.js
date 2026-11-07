@@ -271,8 +271,21 @@ function getDeviceTypeFromTopic(topic) {
   try {
     const generators = configLoader.getActiveGenerators();
     for (const generator of generators) {
-      if (generator.topic && generator.topic === topic) {
+      const topics = (generator.topics && generator.topics.length)
+        ? generator.topics
+        : (generator.topic ? [generator.topic] : []);
+      if (topics.includes(topic)) {
         return 'GENERATOR';
+      }
+      // Soporte de patrones (regex)
+      if (generator.topic_pattern) {
+        try {
+          if (new RegExp(generator.topic_pattern).test(topic)) {
+            return 'GENERATOR';
+          }
+        } catch (e) {
+          // Ignorar patrones inválidos
+        }
       }
     }
   } catch (error) {
@@ -319,7 +332,22 @@ function getMetricsConfig(deviceType) {
 function isTimeSeriesMetric(deviceType, metricName) {
   const config = getMetricsConfig(deviceType);
   if (!config) return false;
-  
+
+  const resolvedType = DEVICE_TYPE_ALIASES[deviceType] || deviceType;
+
+  // Para generadores: tolerancia a campos nuevos.
+  // - Ignorados: nunca series temporales.
+  // - De estado (stateMetrics): no son series temporales.
+  // - Cualquier otro campo (conocido o nuevo): serie temporal si es numerico
+  //   (la validacion numerica se hace en classifyMetrics).
+  if (resolvedType === 'GENERATOR') {
+    if (config.ignoredMetrics && config.ignoredMetrics.includes(metricName)) return false;
+    if (config.stateMetrics && config.stateMetrics.includes(metricName)) return false;
+    return true;
+  }
+
+  // Para el resto de tipos, comportamiento original (una metrica puede ser
+  // a la vez serie temporal y estado, p.ej. SHELLY_EM).
   return config.timeSeriesMetrics.includes(metricName);
 }
 

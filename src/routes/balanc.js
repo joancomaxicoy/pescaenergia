@@ -1,6 +1,7 @@
 const express = require('express');
 const BalancEnergeticService = require('../services/balancEnergeticService');
 const logger = require('../utils/logger');
+const configLoader = require('../utils/configLoader');
 
 const router = express.Router();
 const balancService = new BalancEnergeticService();
@@ -15,12 +16,6 @@ function toLocalISO(date) {
   if (!date) return null;
   return new Date(date).toLocaleString('sv-SE', { timeZone: TIMEZONE }).replace(' ', 'T');
 }
-
-const GENERATOR_SCALES = {
-  'giravolt': 100,
-  'sala-polivalent': 1000,
-  'residencia': 1000,
-};
 
 function toSlot(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -215,7 +210,7 @@ router.get('/dia-tipic', asyncHandler(async (req, res) => {
     const participationsByGen = new Map();
     const byTimestamp = {};
     for (const row of result.rows) {
-      const scale = GENERATOR_SCALES[row.generator_code] || 1;
+      const scale = configLoader.getGeneratorScale(row.generator_code);
       const rowPct = parseFloat(row.participation_pct) || 0;
       if (!participationsByGen.has(row.generator_code)) {
         participationsByGen.set(row.generator_code, rowPct);

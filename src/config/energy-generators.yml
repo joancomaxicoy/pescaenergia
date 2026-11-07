@@ -2,13 +2,19 @@ giravolt:
   active: true
   name: Generació Simulada
   mqtt_topic: balenya/Generacio-simulada
+  scale: 1000
+  power_unit: kW
 
 residencia:
-  active: true
+  active: false
   name: Generació Residència
   mqtt_topic: balenya/generacio_Residencia
+  scale: 1000
+  power_unit: kW
 
 sala-polivalent:
-  active: true
+  active: false
   name: Generació Sala Polivalent
   mqtt_topic: balenya/generacio_SalaPolivalent
+  scale: 1000
+  power_unit: kW

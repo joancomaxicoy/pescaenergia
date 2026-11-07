@@ -6,6 +6,7 @@ class NormalizerService {
   constructor() {
     this.parsers = new Map();
     this.dynamicParsers = new Map();
+    this.dynamicPatterns = [];
     this.setupStaticParsers();
     this.setupDynamicParsers();
     
@@ -52,22 +53,41 @@ class NormalizerService {
   setupDynamicParsers() {
     try {
       this.dynamicParsers.clear();
+      this.dynamicPatterns = [];
       const generators = configLoader.getActiveGenerators();
-      
+
       for (const generator of generators) {
-        if (generator.topic) {
-          // Crear un parser específico para cada topic de generador
-          this.dynamicParsers.set(generator.topic, {
-            id: generator.id,
-            name: generator.name,
-            parser: this.parseEnergyGenerator.bind(this)
-          });
+        const topics = (generator.topics && generator.topics.length)
+          ? generator.topics
+          : (generator.topic ? [generator.topic] : []);
+        for (const t of topics) {
+          if (t && !/[+#]/.test(t)) {
+            this.dynamicParsers.set(t, {
+              id: generator.id,
+              name: generator.name,
+              parser: this.parseEnergyGenerator.bind(this)
+            });
+          }
+        }
+        if (generator.topic_pattern) {
+          try {
+            const re = new RegExp(generator.topic_pattern);
+            this.dynamicPatterns.push({
+              re,
+              id: generator.id,
+              name: generator.name,
+              parser: this.parseEnergyGenerator.bind(this)
+            });
+          } catch (e) {
+            logger.warn('topic_pattern inválido en generador', { id: generator.id, pattern: generator.topic_pattern, error: e.message });
+          }
         }
       }
 
-      logger.info('Parsers dinámicos configurados', { 
+      logger.info('Parsers dinámicos configurados', {
         totalDynamicParsers: this.dynamicParsers.size,
-        generators: generators.map(g => ({ id: g.id, topic: g.topic }))
+        totalDynamicPatterns: this.dynamicPatterns.length,
+        generators: generators.map(g => ({ id: g.id, topic: g.topic, topic_pattern: g.topic_pattern }))
       });
 
     } catch (error) {
@@ -94,24 +114,31 @@ class NormalizerService {
     try {
       const { topic, payload, timestamp } = messageData;
 
-      // Primero buscar en parsers dinámicos (generadores)
-      if (this.dynamicParsers.has(topic)) {
-        const dynamicParser = this.dynamicParsers.get(topic);
+      // Primero buscar en parsers dinámicos exactos (generadores)
+      let dynamicParser = this.dynamicParsers.has(topic) ? this.dynamicParsers.get(topic) : null;
+      // Si no hay coincidencia exacta, probar patrones (regex)
+      if (!dynamicParser && this.dynamicPatterns && this.dynamicPatterns.length) {
+        const matched = this.dynamicPatterns.find(p => {
+          try { return p.re.test(topic); } catch (e) { return false; }
+        });
+        if (matched) dynamicParser = matched;
+      }
+      if (dynamicParser) {
         const parserName = `dynamic_${dynamicParser.id}`;
-        
+
         // Actualizar estadísticas del parser
         this.updateParserStats(parserName);
 
         const result = dynamicParser.parser(dynamicParser, payload, timestamp);
-        
+
         if (result) {
           this.stats.messagesNormalized++;
-          
+
           // Clasificar métricas en estados y series temporales
           const classifiedResult = this.classifyMetrics(result);
-          
-          logger.debug('Mensaje normalizado (dinámico)', { 
-            topic, 
+
+          logger.debug('Mensaje normalizado (dinámico)', {
+            topic,
             generatorId: dynamicParser.id,
             deviceId: result.deviceId,
             metricsCount: result.metrics?.length || 0,
@@ -784,7 +811,7 @@ class NormalizerService {
       successRate: this.stats.messagesProcessed > 0 
         ? (this.stats.messagesNormalized / this.stats.messagesProcessed * 100).toFixed(2) + '%'
         : '0%',
-      totalParsers: this.parsers.size + this.dynamicParsers.size
+      totalParsers: this.parsers.size + this.dynamicParsers.size + (this.dynamicPatterns ? this.dynamicPatterns.length : 0)
     };
   }
 

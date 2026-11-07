@@ -629,7 +629,11 @@ router.get('/generators',
   requireEmailValidation,
   asyncHandler(async (req, res) => {
     try {
-      const generators = userParticipationService.getAvailableGenerators();
+      const withData = req.query.withData === 'true' || req.query.withData === '1';
+      const hours = parseInt(req.query.hours) || 24;
+      const generators = withData
+        ? await userParticipationService.getAvailableGeneratorsWithData(hours)
+        : userParticipationService.getAvailableGenerators();
 
       res.json({
         message: 'Generadores disponibles obtenidos exitosamente',

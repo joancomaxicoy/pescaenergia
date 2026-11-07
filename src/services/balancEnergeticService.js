@@ -1,4 +1,5 @@
 const logger = require('../utils/logger');
+const configLoader = require('../utils/configLoader');
 const database = require('../utils/database');
 
 function roundToQuarterHour(date) {
@@ -153,12 +154,7 @@ class BalancEnergeticService {
     );
     const consumptionWh = parseFloat(consumptionResult.rows[0].total) || 0;
 
-    const generatorScales = {
-      'giravolt': 100,
-      'sala-polivalent': 1000,
-      'residencia': 1000,
-    };
-    const scale = generatorScales[generatorCode] || 1;
+    const scale = configLoader.getGeneratorScale(generatorCode);
     const balanceWh = Math.round((allocatedWh * scale - consumptionWh) * 100) / 100;
 
     await database.query(

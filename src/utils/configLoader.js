@@ -49,17 +49,27 @@ class ConfigLoader {
   getActiveGeneratorTopics() {
     try {
       const config = this.loadEnergyGenerators();
-      
-      const activeTopics = Object.entries(config)
-        .filter(([key, value]) => value.active === true)
-        .map(([key, value]) => value.mqtt_topic)
-        .filter(topic => topic); // Filtrar topics undefined o null
-      
-      logger.debug('Topics de generadores activos extraídos', { 
+
+      const activeTopics = [];
+      for (const [key, value] of Object.entries(config || {})) {
+        if (!value || value.active !== true) continue;
+        const topics = Array.isArray(value.mqtt_topics)
+          ? value.mqtt_topics
+          : [value.mqtt_topic];
+        for (const t of topics) {
+          if (t) activeTopics.push(t);
+        }
+        // Si se define un topic_pattern que es un topic MQTT válido con wildcards, suscribirse también
+        if (value.topic_pattern && /[+#]/.test(value.topic_pattern)) {
+          activeTopics.push(value.topic_pattern);
+        }
+      }
+
+      logger.debug('Topics de generadores activos extraídos', {
         topics: activeTopics,
-        count: activeTopics.length 
+        count: activeTopics.length
       });
-      
+
       return activeTopics;
     } catch (error) {
       logger.error('Error extrayendo topics de generadores activos:', error);
@@ -74,24 +84,99 @@ class ConfigLoader {
   getActiveGenerators() {
     try {
       const config = this.loadEnergyGenerators();
-      
-      const activeGenerators = Object.entries(config)
-        .filter(([key, value]) => value.active === true)
+
+      const activeGenerators = Object.entries(config || {})
+        .filter(([key, value]) => value && value.active === true)
         .map(([key, value]) => ({
           id: key,
           name: value.name,
           topic: value.mqtt_topic,
+          topics: Array.isArray(value.mqtt_topics) ? value.mqtt_topics : (value.mqtt_topic ? [value.mqtt_topic] : []),
+          topic_pattern: value.topic_pattern || null,
+          scale: (typeof value.scale === 'number') ? value.scale : 1,
+          power_unit: (value.power_unit === 'W' || value.power_unit === 'kW') ? value.power_unit : 'kW',
           active: value.active
         }));
-      
-      logger.debug('Generadores activos obtenidos', { 
-        generators: activeGenerators.length 
+
+      logger.debug('Generadores activos obtenidos', {
+        generators: activeGenerators.length
       });
-      
+
       return activeGenerators;
     } catch (error) {
       logger.error('Error obteniendo generadores activos:', error);
       return [];
+    }
+  }
+
+  /**
+   * Obtiene la scale (factor) de un generador. Default 1 si no está definida.
+   * @param {string} code - Código del generador
+   * @returns {number}
+   */
+  getGeneratorScale(code) {
+    try {
+      const config = this.loadEnergyGenerators();
+      const g = config && config[code];
+      return (g && typeof g.scale === 'number') ? g.scale : 1;
+    } catch (error) {
+      logger.error('Error obteniendo scale del generador:', error);
+      return 1;
+    }
+  }
+
+  /**
+   * Obtiene la unidad de potencia de un generador ('kW' o 'W'). Default 'kW'.
+   * @param {string} code - Código del generador
+   * @returns {string}
+   */
+  getGeneratorPowerUnit(code) {
+    try {
+      const config = this.loadEnergyGenerators();
+      const g = config && config[code];
+      const unit = g && g.power_unit;
+      return (unit === 'W' || unit === 'kW') ? unit : 'kW';
+    } catch (error) {
+      logger.error('Error obteniendo power_unit del generador:', error);
+      return 'kW';
+    }
+  }
+
+  /**
+   * Resuelve el generador (config) a partir del topic MQTT.
+   * Soporta coincidencia exacta y, si se define, topic_pattern (RegExp).
+   * @param {string} topic - Topic MQTT
+   * @returns {Object|null} - { code, config } o null
+   */
+  getGeneratorByTopic(topic) {
+    try {
+      const config = this.loadEnergyGenerators();
+      // Coincidencia exacta primero
+      for (const [code, g] of Object.entries(config || {})) {
+        if (!g || g.active !== true) continue;
+        const topics = Array.isArray(g.mqtt_topics) ? g.mqtt_topics : [g.mqtt_topic];
+        if (topics.filter(Boolean).includes(topic)) {
+          return { code, config: g };
+        }
+      }
+      // Patrones (regex) si se definen
+      for (const [code, g] of Object.entries(config || {})) {
+        if (!g || g.active !== true) continue;
+        if (g.topic_pattern) {
+          try {
+            const re = new RegExp(g.topic_pattern);
+            if (re.test(topic)) {
+              return { code, config: g };
+            }
+          } catch (e) {
+            logger.warn('topic_pattern inválido en generador', { code, pattern: g.topic_pattern, error: e.message });
+          }
+        }
+      }
+      return null;
+    } catch (error) {
+      logger.error('Error resolviendo generador por topic:', error);
+      return null;
     }
   }
 

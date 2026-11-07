@@ -1,12 +1,8 @@
 const database = require('../utils/database');
 const logger = require('../utils/logger');
+const configLoader = require('../utils/configLoader');
 const { groupByTimestamp, interpolateSeries, computeDaylightWindow } = require('../utils/interpolationUtils');
 
-const generatorScales = {
-  'giravolt': 100,
-  'sala-polivalent': 1000,
-  'residencia': 1000,
-};
 
 /**
  * Interpola lazy una sèrie acumulada (per device o generador) deduplicant per
@@ -178,7 +174,7 @@ async function getStatisticsData({ from, to, cups }) {
     );
     const interpolated = interpolateCumulative(rows, 'generator_total_cumulative_wh', daylightWindow);
     const pct = parseFloat(rows[0].participation_pct);
-    const scale = generatorScales[genCode] || 1;
+    const scale = configLoader.getGeneratorScale(genCode);
     let prev = genPrev[genCode] !== undefined ? genPrev[genCode] : null;
 
     for (const { ts, value } of interpolated) {
@@ -336,7 +332,7 @@ async function getBalanceData({ from, to, cups }) {
   for (const row of balancResult.rows) {
     const key = row.timestamp.toISOString();
     if (!byTs[key]) byTs[key] = { solar: 0, consumption: null, devices: {} };
-    const scale = generatorScales[row.generator_code] || 1;
+    const scale = configLoader.getGeneratorScale(row.generator_code);
     byTs[key].solar += parseFloat(row.allocated_wh) * scale;
     byTs[key].consumption = parseFloat(row.consumption_wh);
   }

@@ -117,8 +117,8 @@ class EmailService {
                 html,
                 attachments: [
                     {
-                        filename: 'pescaenergia-logo.png',
-                        path: path.join(__dirname, '../../resources/pescaenergia-logo.png'),
+                        filename: 'balenya-logo.jpg',
+                        path: path.join(__dirname, '../../resources/balenya-logo.jpg'),
                         cid: 'logo'
                     }
                 ]
@@ -164,8 +164,8 @@ class EmailService {
                 html,
                 attachments: [
                     {
-                        filename: 'pescaenergia-logo.png',
-                        path: path.join(__dirname, '../../resources/pescaenergia-logo.png'),
+                        filename: 'balenya-logo.jpg',
+                        path: path.join(__dirname, '../../resources/balenya-logo.jpg'),
                         cid: 'logo'
                     }
                 ]
@@ -209,8 +209,8 @@ class EmailService {
                 html,
                 attachments: [
                     {
-                        filename: 'pescaenergia-logo.png',
-                        path: path.join(__dirname, '../../resources/pescaenergia-logo.png'),
+                        filename: 'balenya-logo.jpg',
+                        path: path.join(__dirname, '../../resources/balenya-logo.jpg'),
                         cid: 'logo'
                     }
                 ]
@@ -262,8 +262,8 @@ class EmailService {
                 html,
                 attachments: [
                     {
-                        filename: 'pescaenergia-logo.png',
-                        path: path.join(__dirname, '../../resources/pescaenergia-logo.png'),
+                        filename: 'balenya-logo.jpg',
+                        path: path.join(__dirname, '../../resources/balenya-logo.jpg'),
                         cid: 'logo'
                     }
                 ]

@@ -1,6 +1,7 @@
 const UserParticipation = require('../models/UserParticipation');
 const User = require('../models/User');
 const configLoader = require('../utils/configLoader');
+const database = require('../utils/database');
 const logger = require('../utils/logger');
 
 class UserParticipationService {
@@ -392,6 +393,42 @@ class UserParticipationService {
       logger.error('Error obteniendo resumen del generador:', error);
       throw error;
     }
+  }
+
+  /**
+   * Obtener lista de generadores disponibles que tienen datos recientes en energy_metrics.
+   * Útil para filtrar generadores que realmente se están recibiendo por MQTT.
+   * @param {number} hours - Ventana de tiempo (horas) para considerar datos recientes (default 24)
+   * @returns {Promise<Array>} Lista de generadores con datos recientes
+   */
+  async getAvailableGeneratorsWithData(hours = 24) {
+    const generators = this.getAvailableGenerators();
+    const safeHours = Number.isFinite(hours) && hours > 0 ? Math.floor(hours) : 24;
+    const result = [];
+    try {
+      if (!database.pool) {
+        await database.connect();
+      }
+      for (const gen of generators) {
+        try {
+          const r = await database.query(
+            `SELECT 1 FROM energy_metrics WHERE device_id = $1 AND timestamp >= NOW() - ($2 * INTERVAL '1 hour') LIMIT 1`,
+            [`gen-${gen.code}`, safeHours]
+          );
+          if (r && r.rows && r.rows.length > 0) {
+            result.push(gen);
+          }
+        } catch (e) {
+          // En caso de error de BD, incluir el generador para no bloquear la selección
+          logger.warn('Error verificando datos recientes del generador', { code: gen.code, error: e.message });
+          result.push(gen);
+        }
+      }
+    } catch (e) {
+      logger.error('Error en getAvailableGeneratorsWithData:', e);
+      return generators;
+    }
+    return result;
   }
 
   /**

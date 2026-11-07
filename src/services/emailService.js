@@ -8,6 +8,8 @@ const path = require('path');
 const logger = require('../utils/logger');
 const { requireEnvironmentVariable } = require('../config/security');
 
+const LOGO_PATH = path.join(__dirname, '../../resources/balenya-logo.jpg');
+
 class EmailService {
   constructor() {
     this.transporter = null;
@@ -116,6 +118,7 @@ class EmailService {
         to: user.email,
         subject: 'Verifica tu cuenta en PescaEnergia',
         html,
+        attachments: [{ filename: 'balenya-logo.jpg', path: LOGO_PATH, cid: 'logo' }],
       };
 
       const result = await this.transporter.sendMail(mailOptions);
@@ -158,6 +161,7 @@ class EmailService {
         to: user.email,
         subject: 'Restablece tu contraseña en PescaEnergia',
         html,
+        attachments: [{ filename: 'balenya-logo.jpg', path: LOGO_PATH, cid: 'logo' }],
       };
 
       const result = await this.transporter.sendMail(mailOptions);
@@ -198,6 +202,7 @@ class EmailService {
         to: user.email,
         subject: '¡Bienvenido a PescaEnergia!',
         html,
+        attachments: [{ filename: 'balenya-logo.jpg', path: LOGO_PATH, cid: 'logo' }],
       };
 
       const result = await this.transporter.sendMail(mailOptions);
@@ -283,6 +288,7 @@ class EmailService {
         to,
         subject: 'Test de configuración SMTP - PescaEnergia',
         html,
+        attachments: [{ filename: 'balenya-logo.jpg', path: LOGO_PATH, cid: 'logo' }],
       };
 
       const result = await this.transporter.sendMail(mailOptions);

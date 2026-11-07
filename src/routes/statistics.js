@@ -1,6 +1,7 @@
 const express = require('express');
 const database = require('../utils/database');
 const logger = require('../utils/logger');
+const configLoader = require('../utils/configLoader');
 const { getStatisticsData, getBalanceData } = require('../services/statisticsService');
 const { generateReportPdf } = require('../services/reportService');
 const { generateStatisticsExcel, XLSX_CONTENT_TYPE } = require('../services/statisticsExcelService');
@@ -112,12 +113,6 @@ router.get('/solar', asyncHandler(async (req, res) => {
     const toTs = `${toDate} 23:59:59+00`;
     const today = new Date().toISOString().slice(0, 10);
 
-    const generatorScales = {
-      'giravolt': 100,
-      'sala-polivalent': 1000,
-      'residencia': 1000,
-    };
-
     // Obtenir tots els generadors diferents per aquest CUPS
     const genResult = await database.query(
       `SELECT DISTINCT generator_code, participation_pct
@@ -156,7 +151,7 @@ router.get('/solar', asyncHandler(async (req, res) => {
     for (const gen of genResult.rows) {
       const genCode = gen.generator_code;
       const pct = parseFloat(gen.participation_pct);
-      const scale = generatorScales[genCode] || 1;
+      const scale = configLoader.getGeneratorScale(genCode);
 
       // Primer registre del període per aquest generador
       const startRes = await database.query(
