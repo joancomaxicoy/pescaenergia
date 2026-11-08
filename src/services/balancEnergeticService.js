@@ -154,8 +154,8 @@ class BalancEnergeticService {
     );
     const consumptionWh = parseFloat(consumptionResult.rows[0].total) || 0;
 
-    // El valor de energy_metrics ja és un acumulat en Wh, no s'aplica escala
-    const balanceWh = Math.round((allocatedWh - consumptionWh) * 100) / 100;
+    const scale = configLoader.getGeneratorScale(generatorCode);
+    const balanceWh = Math.round((allocatedWh * scale - consumptionWh) * 100) / 100;
 
     await database.query(
       `INSERT INTO balanc_energetic
