@@ -1,4 +1,4 @@
-giravolt:
+simulada:
   active: true
   name: Generació Simulada
   mqtt_topic: balenya/Generacio-simulada

@@ -63,7 +63,7 @@ class NormalizerService {
         for (const t of topics) {
           if (t && !/[+#]/.test(t)) {
             this.dynamicParsers.set(t, {
-              id: generator.id,
+              id: `gen_${generator.id}`,
               name: generator.name,
               parser: this.parseEnergyGenerator.bind(this)
             });
@@ -74,7 +74,7 @@ class NormalizerService {
             const re = new RegExp(generator.topic_pattern);
             this.dynamicPatterns.push({
               re,
-              id: generator.id,
+              id: `gen_${generator.id}`,
               name: generator.name,
               parser: this.parseEnergyGenerator.bind(this)
             });

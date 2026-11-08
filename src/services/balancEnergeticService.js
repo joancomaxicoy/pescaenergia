@@ -86,7 +86,7 @@ class BalancEnergeticService {
   }
 
   async processUserGenerator(userId, cups, generatorCode, participationPct, timestamp) {
-    const deviceId = `gen-${generatorCode}`;
+    const deviceId = `gen_${generatorCode}`;
 
     const exists = await database.query(
       `SELECT 1 FROM balanc_energetic
