@@ -332,8 +332,8 @@ async function getBalanceData({ from, to, cups }) {
   for (const row of balancResult.rows) {
     const key = row.timestamp.toISOString();
     if (!byTs[key]) byTs[key] = { solar: 0, consumption: null, devices: {} };
-    const scale = configLoader.getGeneratorScale(row.generator_code);
-    byTs[key].solar += parseFloat(row.allocated_wh) * scale;
+    // El valor allocated_wh a balanc_energetic ja està en Wh, no s'aplica escala
+    byTs[key].solar += parseFloat(row.allocated_wh);
     byTs[key].consumption = parseFloat(row.consumption_wh);
   }
 
