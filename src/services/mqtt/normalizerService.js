@@ -24,6 +24,14 @@ class NormalizerService {
    * Configura los parsers estáticos para tipos de topics fijos
    */
   setupStaticParsers() {
+    // Shelly EM Gen3 - Els events arriben en un JSON RPC al topic events/rpc.
+    // Ha d'anar registrat ABANS del parser genèric de shellies (Map s'itera
+    // en ordre d'inserció i el genèric capturaria el topic).
+    this.parsers.set(
+      /^shellies\/(?:(?:[^/]+)\/)*shellyemg3\/(ES[A-Z0-9]{20})\/events\/rpc$/i,
+      this.parseShellyGen3Rpc.bind(this)
+    );
+
     // Dispositivos Shelly - Cualquier métrica de forma dinámica
     this.parsers.set(
       /^shellies\/(.+)$/,
@@ -63,7 +71,7 @@ class NormalizerService {
         for (const t of topics) {
           if (t && !/[+#]/.test(t)) {
             this.dynamicParsers.set(t, {
-              id: `gen-${generator.id}`,
+              id: generator.id,
               name: generator.name,
               parser: this.parseEnergyGenerator.bind(this)
             });
@@ -74,7 +82,7 @@ class NormalizerService {
             const re = new RegExp(generator.topic_pattern);
             this.dynamicPatterns.push({
               re,
-              id: `gen-${generator.id}`,
+              id: generator.id,
               name: generator.name,
               parser: this.parseEnergyGenerator.bind(this)
             });
@@ -212,6 +220,87 @@ class NormalizerService {
   }
 
   /**
+   * Parser per als events RPC del Shelly EM Gen3.
+   *
+   * El dispositiu publica tot l'estat en un sol JSON a `.../events/rpc`:
+   *   { method: 'NotifyStatus', params: { ts, 'em1:0': {...}, 'em1data:0': {...} } }
+   *
+   * - `em1:N`     -> valors instantanis (act_power, voltage, current, freq, pf)
+   * - `em1data:N` -> comptadors acumulats (total_act_energy, total_act_ret_energy)
+   *
+   * Es tradueixen als mateixos noms que feia servir el Shelly EM antic
+   * (`emeter_N_power`, `emeter_N_total`, ...) perquè la resta del programa
+   * (buffer, BD, MemoryCache, dashboard i balanç) no hagi de canviar.
+   */
+  parseShellyGen3Rpc(match, payload, timestamp) {
+    const [, cups] = match;
+
+    let data;
+    try {
+      data = JSON.parse(payload);
+    } catch (error) {
+      logger.debug('Payload Gen3 no és JSON vàlid', { cups, error: error.message });
+      return null;
+    }
+
+    if (!data || typeof data !== 'object' || !data.params || typeof data.params !== 'object') {
+      return null;
+    }
+
+    const metrics = [];
+
+    const addMetric = (name, value, unit, index) => {
+      if (typeof value === 'number' && !isNaN(value)) {
+        metrics.push({ name, value, unit, index });
+      }
+    };
+
+    for (const [key, component] of Object.entries(data.params)) {
+      // Suporta em:0 / em1:0 (instantani) i emdata:0 / em1data:0 (comptadors)
+      const componentMatch = key.match(/^(em1?data|em1?):(\d+)$/i);
+      if (!componentMatch || !component || typeof component !== 'object') {
+        continue;
+      }
+
+      const componentName = componentMatch[1].toLowerCase();
+      const index = parseInt(componentMatch[2], 10);
+
+      if (componentName.endsWith('data')) {
+        addMetric(`emeter_${index}_total`, component.total_act_energy, 'Wh', index);
+        addMetric(`emeter_${index}_total_returned`, component.total_act_ret_energy, 'Wh', index);
+      } else {
+        addMetric(`emeter_${index}_power`, component.act_power, 'W', index);
+        addMetric(`emeter_${index}_voltage`, component.voltage, 'V', index);
+        addMetric(`emeter_${index}_current`, component.current, 'A', index);
+        addMetric(`emeter_${index}_frequency`, component.freq, 'Hz', index);
+        addMetric(`emeter_${index}_pf`, component.pf, 'ratio', index);
+      }
+    }
+
+    if (metrics.length === 0) {
+      return null;
+    }
+
+    const eventTs = Number(data.params.ts);
+    const eventTimestamp = Number.isFinite(eventTs)
+      ? new Date(eventTs * 1000)
+      : new Date(timestamp);
+
+    logger.debug('Mensaje Gen3 normalizado', {
+      cups,
+      metricsCount: metrics.length,
+      ts: data.params.ts
+    });
+
+    return {
+      deviceId: cups,
+      deviceType: 'SHELLY_SHELLYEM',
+      timestamp: eventTimestamp,
+      metrics
+    };
+  }
+
+  /**
    * Parser universal para dispositivos Shelly - Maneja cualquier métrica dinámicamente
    */
   parseShelly(match, payload, timestamp, fullTopic) {
@@ -259,8 +348,9 @@ class NormalizerService {
           CloradorSali: 'SHELLY_CLORADORSALI'
         };
 
-        if (deviceName === 'shellyem' || deviceName === 'balenyaem') {
+        if (deviceName === 'shellyem' || deviceName === 'balenyaem' || deviceName === 'shellyemg3') {
           // `balenyaem` és el nom antic del mateix comptador Shelly EM
+          // `shellyemg3` és el Shelly EM Gen3 (events RPC)
           deviceId = cups;
           deviceType = 'SHELLY_SHELLYEM';
         } else if (poolTypes[deviceName]) {

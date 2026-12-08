@@ -73,6 +73,104 @@ describe('parseig de topics MQTT amb namespace', () => {
     expect(res.timeSeriesMetrics.some((m) => m.metricName === 'emeter_0_voltage')).toBe(true);
   });
 
+  test('Shelly EM Gen3: NotifyStatus instantani em1:0/em1:1', () => {
+    const payload = JSON.stringify({
+      src: 'shellyemg3-ES9999999999999998XX00',
+      dst: 'shellyemg3-ES9999999999999998XX00/events',
+      method: 'NotifyStatus',
+      params: {
+        ts: 1795936251.124,
+        'em1:0': {
+          act_power: 845.7,
+          aprt_power: 911.5,
+          current: 3.918,
+          freq: 50,
+          pf: 0.93,
+          voltage: 232.7
+        },
+        'em1:1': {
+          act_power: 38.3,
+          aprt_power: 42,
+          current: 0.181,
+          freq: 50,
+          pf: 0.91,
+          voltage: 231.9
+        }
+      }
+    });
+
+    const res = normalize(
+      'shellies/balenya/shellyemg3/ES9999999999999998XX00/events/rpc',
+      payload
+    );
+
+    expect(res).not.toBeNull();
+    expect(res.deviceId).toBe('ES9999999999999998XX00');
+    expect(res.deviceType).toBe('SHELLY_SHELLYEM');
+    expect(Math.floor(res.timestamp.getTime() / 1000)).toBe(1795936251);
+
+    const ts = Object.fromEntries(res.timeSeriesMetrics.map((m) => [m.metricName, m.value]));
+    const states = Object.fromEntries(res.stateMetrics.map((m) => [m.metricName, m.value]));
+
+    expect(ts.emeter_0_power).toBe(845.7);
+    expect(ts.emeter_1_power).toBe(38.3);
+    expect(ts.emeter_0_voltage).toBe(232.7);
+    expect(ts.emeter_1_voltage).toBe(231.9);
+    expect(ts.emeter_0_current).toBe(3.918);
+    expect(ts.emeter_1_frequency).toBe(50);
+
+    expect(states.emeter_0_power).toBe(845.7);
+    expect(states.emeter_1_power).toBe(38.3);
+
+    // El factor de potència es ignora i el JSON cru no s'ha de guardar
+    expect(ts.emeter_0_pf).toBeUndefined();
+    expect(ts.emeter_1_pf).toBeUndefined();
+    expect(ts.events_rpc).toBeUndefined();
+    expect(states.events_rpc).toBeUndefined();
+  });
+
+  test('Shelly EM Gen3: NotifyStatus comptadors em1data:0/em1data:1', () => {
+    const payload = JSON.stringify({
+      src: 'shellyemg3-ES9999999999999998XX00',
+      dst: 'shellyemg3-ES9999999999999998XX00/events',
+      method: 'NotifyStatus',
+      params: {
+        ts: 1795936250.962,
+        'em1data:0': {
+          total_act_energy: 12346.61,
+          total_act_ret_energy: 0
+        },
+        'em1data:1': {
+          total_act_energy: 6789.31,
+          total_act_ret_energy: 0
+        }
+      }
+    });
+
+    const res = normalize(
+      'shellies/balenya/shellyemg3/ES9999999999999998XX00/events/rpc',
+      payload
+    );
+
+    expect(res).not.toBeNull();
+    expect(res.deviceId).toBe('ES9999999999999998XX00');
+    expect(res.deviceType).toBe('SHELLY_SHELLYEM');
+
+    const ts = Object.fromEntries(res.timeSeriesMetrics.map((m) => [m.metricName, m.value]));
+    const states = Object.fromEntries(res.stateMetrics.map((m) => [m.metricName, m.value]));
+
+    expect(ts.emeter_0_total).toBe(12346.61);
+    expect(ts.emeter_1_total).toBe(6789.31);
+    expect(ts.emeter_0_total_returned).toBe(0);
+    expect(ts.emeter_1_total_returned).toBe(0);
+
+    expect(states.emeter_0_total).toBe(12346.61);
+    expect(states.emeter_1_total).toBe(6789.31);
+
+    expect(ts.events_rpc).toBeUndefined();
+    expect(states.events_rpc).toBeUndefined();
+  });
+
   test('generador: device_id = codi, ENERGY_GENERATOR, nodada ignorada', () => {
     const payload = JSON.stringify({
       voltatge: 230,
@@ -84,7 +182,7 @@ describe('parseig de topics MQTT amb namespace', () => {
     });
     const res = normalize('balenya/Generacio-simulada', payload);
 
-    expect(res.deviceId).toBe('giravolt');
+    expect(res.deviceId).toBe('simulada');
     expect(res.deviceType).toBe('ENERGY_GENERATOR');
 
     const tsNames = res.timeSeriesMetrics.map((m) => m.metricName);

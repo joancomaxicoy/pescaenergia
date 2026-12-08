@@ -27,22 +27,26 @@ router.get('/consumption', asyncHandler(async (req, res) => {
     const toDate = to || new Date().toISOString().slice(0, 10);
 
     const startResult = await database.query(
-      `SELECT energia_total_wh, timestamp
-       FROM consums
-       WHERE cups = $1 AND dispositiu LIKE 'Shelly EM%'
-         AND timestamp < $2::timestamptz
-       ORDER BY timestamp DESC LIMIT 1`,
+      `SELECT c.energia_total_wh, c.timestamp
+       FROM consums c
+       LEFT JOIN devices d ON d.id::text = c.device_id
+       WHERE c.cups = $1
+         AND (d.shelly_device_id = c.cups OR c.dispositiu LIKE 'Contador CUPS%')
+         AND c.timestamp < $2::timestamptz
+       ORDER BY c.timestamp DESC LIMIT 1`,
       [cups, `${from} 00:00:00+00`]
     );
 
     // Sense lectura prèvia al període (primer dia de dades), el baseline és la primera lectura dins del període
     if (startResult.rows.length === 0) {
       const firstResult = await database.query(
-        `SELECT energia_total_wh, timestamp
-         FROM consums
-         WHERE cups = $1 AND dispositiu LIKE 'Shelly EM%'
-           AND timestamp >= $2 AND timestamp <= $3
-         ORDER BY timestamp ASC LIMIT 1`,
+        `SELECT c.energia_total_wh, c.timestamp
+         FROM consums c
+         LEFT JOIN devices d ON d.id::text = c.device_id
+         WHERE c.cups = $1
+           AND (d.shelly_device_id = c.cups OR c.dispositiu LIKE 'Contador CUPS%')
+           AND c.timestamp >= $2 AND c.timestamp <= $3
+         ORDER BY c.timestamp ASC LIMIT 1`,
         [cups, `${from} 00:00:00+00`, `${toDate} 23:59:59+00`]
       );
       if (firstResult.rows.length > 0) {
@@ -51,11 +55,13 @@ router.get('/consumption', asyncHandler(async (req, res) => {
     }
 
     const endResult = await database.query(
-      `SELECT energia_total_wh, timestamp
-       FROM consums
-       WHERE cups = $1 AND dispositiu LIKE 'Shelly EM%'
-         AND timestamp >= $2 AND timestamp <= $3
-       ORDER BY energia_total_wh DESC, timestamp DESC
+      `SELECT c.energia_total_wh, c.timestamp
+       FROM consums c
+       LEFT JOIN devices d ON d.id::text = c.device_id
+       WHERE c.cups = $1
+         AND (d.shelly_device_id = c.cups OR c.dispositiu LIKE 'Contador CUPS%')
+         AND c.timestamp >= $2 AND c.timestamp <= $3
+       ORDER BY c.energia_total_wh DESC, c.timestamp DESC
        LIMIT 1`,
       [cups, `${from} 00:00:00+00`, `${toDate} 23:59:59+00`]
     );

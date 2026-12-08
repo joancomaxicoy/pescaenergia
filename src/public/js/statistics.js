@@ -459,8 +459,13 @@ function resetFilters() {
 function formatKwh(wh) {
     if (!wh && wh !== 0) return '--';
     var kwh = wh / 1000;
-    if (kwh >= 1000) return Math.round(kwh).toLocaleString() + ' kWh';
-    return kwh.toFixed(1) + ' kWh';
+    var formatted = kwh.toFixed(1);
+    if (kwh >= 1000) {
+        var parts = formatted.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return parts.join('.') + ' kWh';
+    }
+    return formatted + ' kWh';
 }
 
 function formatKwhPerDay(wh) {

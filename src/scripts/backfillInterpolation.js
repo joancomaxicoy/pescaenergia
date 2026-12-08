@@ -9,7 +9,7 @@ const {
 } = require('../utils/interpolationUtils');
 
 /**
- * Corregeix consums (energia_total_wh) dels comptadors Shelly EM:
+ * Corregeix consums (energia_total_wh) dels comptadors principals:
  * detecta trams congelats seguits de salt, interpola l'acumulat,
  * recalcula energia_wh i potencia_w, i marca interpolated_at.
  */
@@ -18,7 +18,7 @@ async function processConsumptions(dryRun = false) {
     SELECT c.id, c.device_id, c.timestamp, c.energia_wh, c.potencia_w,
            c.energia_total_wh, c.interpolated_at
     FROM consums c
-    WHERE c.dispositiu LIKE 'Shelly EM%'
+    WHERE c.dispositiu LIKE 'Contador CUPS%'
     ORDER BY c.device_id, c.timestamp
   `);
 
@@ -74,7 +74,7 @@ async function processBalances(dryRun = false) {
     FROM (
       SELECT DISTINCT ON (device_id, timestamp) device_id, cups, timestamp, energia_wh
       FROM consums
-      WHERE dispositiu LIKE 'Shelly EM%'
+      WHERE dispositiu LIKE 'Contador CUPS%'
       ORDER BY device_id, timestamp, id
     ) s
     GROUP BY cups, timestamp

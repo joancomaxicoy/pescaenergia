@@ -270,10 +270,10 @@ describe('interpolateBalanceRows amb finestra de sol', () => {
     expect(out[nightIdx].allocated_wh).toBe(0);
     expect(out[nightIdx].balance_wh).toBe(0);
 
-    // Interval diürn: pas ~5.33
+    // Interval diürn: pas ~5.33 kWh, assignat en Wh (escala 100)
     expect(out[1].generator_total_wh).toBeCloseTo(213 / 40, 1);
-    expect(out[1].allocated_wh).toBeCloseTo(213 / 40, 1);
-    expect(out[1].balance_wh).toBe(333); // 5.33 * 100 - 200
+    expect(out[1].allocated_wh).toBe(533);
+    expect(out[1].balance_wh).toBe(333); // 533 - 200
 
     // Recuperació: valor real, delta residual > 0
     const rec = out[86];

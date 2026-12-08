@@ -25,7 +25,9 @@ const DEVICE_METRICS_CONFIG = {
       // 'emeter_0_frequency',       // Frecuencia canal 0
       'emeter_0_total',           // Energía total consumida canal 0 (timeseries + state)
       'emeter_0_total_returned',  // Energía total devuelta canal 0 (timeseries + state)
-      // 'emeter_1_power',           // Potencia instantánea canal 1
+      'emeter_1_power',           // Potencia instantánea canal 1
+      'emeter_1_total',           // Energía total consumida canal 1
+      'emeter_1_total_returned'   // Energía total devuelta canal 1
       // 'emeter_1_reactive_power',  // Potencia reactiva canal 1
       // 'emeter_1_voltage',         // Voltaje canal 1
       // 'emeter_1_frequency'        // Frecuencia canal 1
@@ -38,6 +40,7 @@ const DEVICE_METRICS_CONFIG = {
       'emeter_0_power',           // Potencia instantánea canal 0 (també timeseries)
       'emeter_0_total',           // Energía total consumida canal 0 (timeseries + state)
       'emeter_0_total_returned',  // Energía total devuelta canal 0 (timeseries + state)
+      'emeter_1_power',           // Potencia instantánea canal 1 (també timeseries)
       'emeter_1_total',           // Energía total consumida canal 1
       'emeter_1_total_returned'   // Energía total devuelta canal 1
     ],
@@ -48,6 +51,8 @@ const DEVICE_METRICS_CONFIG = {
       'emeter_0_pf',              // Factor de potencia (no usado)
       'emeter_0_energy',          // Contador a corto plazo (usar power o total)
       'emeter_0_returned_energy', // Contador a corto plazo (usar total_returned)
+      'emeter_1_reactive_power',  // Potencia reactiva (no usada)
+      'emeter_1_pf',              // Factor de potencia (no usado)
       'emeter_1_energy',          // Contador a corto plazo (usar power o total)
       'emeter_1_returned_energy'  // Contador a corto plazo (usar total_returned)
     ]
@@ -263,7 +268,8 @@ function getDeviceTypeFromTopic(topic) {
   }
 
   // Shelly EM: shellies/[balenya/]shellyem/... o shellies/balenyaem/...
-  if (hasSegment('shellyem') || hasSegment('balenyaem')) {
+  // Shelly EM Gen3: shellies/[balenya/]shellyemg3/...
+  if (hasSegment('shellyem') || hasSegment('balenyaem') || hasSegment('shellyemg3')) {
     return 'SHELLY_EM';
   }
   

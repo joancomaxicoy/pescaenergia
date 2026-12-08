@@ -142,20 +142,21 @@ class BalancEnergeticService {
     } else {
       cumulativeWh = currentTotal;
       generatorTotalWh = Math.max(0, Math.round((currentTotal - previousTotal) * 100) / 100);
-      allocatedWh = Math.round(generatorTotalWh * (participationPct / 100) * 100) / 100;
+      const scale = configLoader.getGeneratorScale(generatorCode);
+      allocatedWh = Math.round(generatorTotalWh * (participationPct / 100) * scale * 100) / 100;
     }
 
     const consumptionResult = await database.query(
-      `SELECT COALESCE(SUM(energia_wh), 0) as total
-       FROM consums
-       WHERE cups = $1 AND timestamp = $2
-         AND dispositiu LIKE 'Shelly EM%'`,
+      `SELECT COALESCE(SUM(c.energia_wh), 0) as total
+       FROM consums c
+       LEFT JOIN devices d ON d.id::text = c.device_id
+       WHERE c.cups = $1 AND c.timestamp = $2
+         AND (d.shelly_device_id = c.cups OR c.dispositiu LIKE 'Contador CUPS%')`,
       [cups, timestamp]
     );
     const consumptionWh = parseFloat(consumptionResult.rows[0].total) || 0;
 
-    const scale = configLoader.getGeneratorScale(generatorCode);
-    const balanceWh = Math.round((allocatedWh * scale - consumptionWh) * 100) / 100;
+    const balanceWh = Math.round((allocatedWh - consumptionWh) * 100) / 100;
 
     await database.query(
       `INSERT INTO balanc_energetic

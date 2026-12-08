@@ -1,7 +1,6 @@
 const express = require('express');
 const BalancEnergeticService = require('../services/balancEnergeticService');
 const logger = require('../utils/logger');
-const configLoader = require('../utils/configLoader');
 
 const router = express.Router();
 const balancService = new BalancEnergeticService();
@@ -26,24 +25,6 @@ function toSlot(date) {
   return hour * 4 + Math.floor(minute / 15);
 }
 
-function mode(values) {
-  if (!values || values.length === 0) return 0;
-  const counts = new Map();
-  for (const v of values) {
-    const rounded = Math.round(v * 10) / 10;
-    counts.set(rounded, (counts.get(rounded) || 0) + 1);
-  }
-  let bestValue = values[0];
-  let bestCount = 0;
-  for (const [v, c] of counts) {
-    if (c > bestCount) {
-      bestCount = c;
-      bestValue = v;
-    }
-  }
-  return bestValue;
-}
-
 function mean(values) {
   if (!values || values.length === 0) return 0;
   const total = values.reduce((s, v) => s + v, 0);
@@ -66,8 +47,8 @@ function simulateBattery(profile, params) {
   let cumulative = 0;
   let minCumulative = 0;
   for (const p of profile) {
-    const surplus = Math.max(0, p.generation_mode - p.consumption_mode);
-    const deficit = Math.max(0, p.consumption_mode - p.generation_mode);
+    const surplus = Math.max(0, p.generation_mean - p.consumption_mean);
+    const deficit = Math.max(0, p.consumption_mean - p.generation_mean);
     totalSurplus += surplus;
     totalDeficit += deficit;
     cumulative += surplus - deficit;
@@ -83,8 +64,8 @@ function simulateBattery(profile, params) {
   let soc = initialStoredWh;
 
   const slots = profile.map((p) => {
-    const surplus = Math.max(0, p.generation_mode - p.consumption_mode);
-    const deficit = Math.max(0, p.consumption_mode - p.generation_mode);
+    const surplus = Math.max(0, p.generation_mean - p.consumption_mean);
+    const deficit = Math.max(0, p.consumption_mean - p.generation_mean);
 
     const chargeWh = Math.min(surplus, maxFlowWh, Math.max(0, maxWh - soc));
     soc += chargeWh;
@@ -119,8 +100,8 @@ function simulateBattery(profile, params) {
 
   const usableWh = capacityWh * (params.maxSoc - params.minSoc);
 
-  const totalConsumptionDay = profile.reduce((s, p) => s + Math.max(0, p.consumption_mode), 0);
-  const totalGenerationDay = profile.reduce((s, p) => s + Math.max(0, p.generation_mode), 0);
+  const totalConsumptionDay = profile.reduce((s, p) => s + Math.max(0, p.consumption_mean), 0);
+  const totalGenerationDay = profile.reduce((s, p) => s + Math.max(0, p.generation_mean), 0);
   // Autoconsum: percentatge del consum cobert amb producció pròpia (directa + bateria)
   const autoconsumConsPct = totalConsumptionDay > 0
     ? round(((totalConsumptionDay - totalImport) / totalConsumptionDay) * 100)
@@ -210,7 +191,6 @@ router.get('/dia-tipic', asyncHandler(async (req, res) => {
     const participationsByGen = new Map();
     const byTimestamp = {};
     for (const row of result.rows) {
-      const scale = configLoader.getGeneratorScale(row.generator_code);
       const rowPct = parseFloat(row.participation_pct) || 0;
       if (!participationsByGen.has(row.generator_code)) {
         participationsByGen.set(row.generator_code, rowPct);
@@ -219,7 +199,7 @@ router.get('/dia-tipic', asyncHandler(async (req, res) => {
       if (simulationPct !== null && rowPct > 0) {
         pctFactor = simulationPct / rowPct;
       }
-      const assigned = parseFloat(row.allocated_wh) * scale * pctFactor;
+      const assigned = parseFloat(row.allocated_wh) * pctFactor;
       const consumption = parseFloat(row.consumption_wh) || 0;
       const key = row.timestamp.toISOString();
       if (!byTimestamp[key]) {
@@ -249,9 +229,7 @@ router.get('/dia-tipic', asyncHandler(async (req, res) => {
         slot: index,
         label: `${hour}:${minute}`,
         samples: slotData.assigned.length,
-        generation_mode: mode(slotData.assigned),
         generation_mean: mean(slotData.assigned),
-        consumption_mode: mode(slotData.consumption),
         consumption_mean: mean(slotData.consumption),
       };
     });
@@ -274,13 +252,13 @@ router.get('/dia-tipic', asyncHandler(async (req, res) => {
     let typicalImport = 0;
     let typicalExport = 0;
     for (const p of profile) {
-      typicalGeneration += p.generation_mode;
-      typicalConsumption += p.consumption_mode;
-      typicalImport += Math.max(0, p.consumption_mode - p.generation_mode);
-      typicalExport += Math.max(0, p.generation_mode - p.consumption_mode);
+      typicalGeneration += p.generation_mean;
+      typicalConsumption += p.consumption_mean;
+      typicalImport += Math.max(0, p.consumption_mean - p.generation_mean);
+      typicalExport += Math.max(0, p.generation_mean - p.consumption_mean);
     }
 
-    // --- Simulació de bateria sobre el dia típic (moda) ---
+    // --- Simulació de bateria sobre el dia típic (mitjanes) ---
     const batteryParams = {
       capacityKwh: Math.min(50, Math.max(0.5, parseFloat(req.query.batteryKwh) || 5)),
       maxPowerKw: Math.min(50, Math.max(0.1, parseFloat(req.query.batteryKw) || 2.5)),

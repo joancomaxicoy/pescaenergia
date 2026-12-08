@@ -1,5 +1,5 @@
 /**
- * Gràfics de Dia Típic per moda i mitjanes
+ * Gràfics de Dia Típic per mitjanes
  * Consumeix GET /api/balanc/dia-tipic?cups=X&days=N
  */
 
@@ -135,7 +135,7 @@
     renderChart('batteryChart', 'bar', labels, [
       {
         label: 'Generació assignada',
-        data: profile.map(function (p) { return p.generation_mode; }),
+        data: profile.map(function (p) { return p.generation_mean; }),
         type: 'line',
         borderColor: '#ffd93d',
         backgroundColor: 'rgba(255, 217, 61, 0.15)',
@@ -146,7 +146,7 @@
       },
       {
         label: 'Consum',
-        data: profile.map(function (p) { return p.consumption_mode; }),
+        data: profile.map(function (p) { return p.consumption_mean; }),
         type: 'line',
         borderColor: '#1a1a2e',
         backgroundColor: 'rgba(26, 26, 46, 0.08)',
@@ -255,28 +255,7 @@
       }
     };
 
-    renderChart('modeChart', 'line', labels, [
-      {
-        label: 'Generació (moda)',
-        data: profile.map(function (p) { return p.generation_mode; }),
-        borderColor: '#ffd93d',
-        backgroundColor: 'rgba(255, 217, 61, 0.15)',
-        fill: true,
-        tension: 0.3,
-        pointRadius: 1
-      },
-      {
-        label: 'Consum (moda)',
-        data: profile.map(function (p) { return p.consumption_mode; }),
-        borderColor: '#1a1a2e',
-        backgroundColor: 'rgba(26, 26, 46, 0.08)',
-        fill: true,
-        tension: 0.3,
-        pointRadius: 1
-      }
-    ], commonOptions);
-
-    renderChart('meanChart', 'line', labels, [
+    renderChart('typicalChart', 'line', labels, [
       {
         label: 'Generació (mitjana)',
         data: profile.map(function (p) { return p.generation_mean; }),

@@ -382,8 +382,8 @@ function interpolateBalanceRows(rows, scale = 1, daylightWindow = null) {
 
       if (Math.abs(delta - originalDelta.get(row)) > 1e-9) {
         row.generator_total_wh = delta;
-        row.allocated_wh = Math.round(delta * (parseFloat(row.participation_pct) / 100) * 100) / 100;
-        row.balance_wh = Math.round((row.allocated_wh * scale - parseFloat(row.consumption_wh || 0)) * 100) / 100;
+        row.allocated_wh = Math.round(delta * (parseFloat(row.participation_pct) / 100) * scale * 100) / 100;
+        row.balance_wh = Math.round((row.allocated_wh - parseFloat(row.consumption_wh || 0)) * 100) / 100;
         row.changed = true;
       }
     }

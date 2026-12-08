@@ -23,7 +23,7 @@ async function revertConsumptions(client) {
   const interp = await client.query(`
     SELECT c.id, c.device_id, c.timestamp, c.energia_wh, c.potencia_w, c.energia_total_wh
     FROM consums c
-    WHERE c.dispositiu LIKE 'Shelly EM%' AND c.interpolated_at IS NOT NULL
+    WHERE c.dispositiu LIKE 'Contador CUPS%' AND c.interpolated_at IS NOT NULL
     ORDER BY c.device_id, c.timestamp
   `);
 
@@ -130,7 +130,7 @@ async function revertBalances(client) {
     SELECT cups, timestamp, SUM(energia_wh) AS total
     FROM (
       SELECT DISTINCT ON (device_id, timestamp) device_id, cups, timestamp, energia_wh
-      FROM consums WHERE dispositiu LIKE 'Shelly EM%'
+      FROM consums WHERE dispositiu LIKE 'Contador CUPS%'
       ORDER BY device_id, timestamp, id
     ) s GROUP BY cups, timestamp
   `);
@@ -224,14 +224,14 @@ async function revertBalances(client) {
       // El registre de recuperació recupera el salt complet
       const recovery = rec.rows[0];
       const recGen = round(Math.max(0, parseFloat(recovery.generator_total_cumulative_wh) - frozenVal));
-      const recAlloc = round(recGen * (pct / 100));
+      const recAlloc = round(recGen * (pct / 100) * scale);
       const recCons = consumMap.get(`${anchor.cups}|${recovery.timestamp.toISOString().slice(0, 16)}`) || 0;
       await client.query(
         `UPDATE balanc_energetic
          SET generator_total_wh = $1, allocated_wh = $2,
              consumption_wh = $3, balance_wh = $4
          WHERE id = $5`,
-        [recGen, recAlloc, recCons, round(recAlloc * scale - recCons), recovery.id]
+        [recGen, recAlloc, recCons, round(recAlloc - recCons), recovery.id]
       );
     }
 

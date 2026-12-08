@@ -102,11 +102,13 @@ async function getStatisticsData({ from, to, cups }) {
   for (const [deviceId, rows] of consumByDevice) {
     const tag = deviceTagMap[deviceId] || 'unknown';
     const interpolated = interpolateCumulative(rows, 'energia_total_wh');
-    const isMainMeter = rows[0].dispositiu && String(rows[0].dispositiu).includes('Shelly EM');
+    const isMainMeter = tag === 'total'
+      || (rows[0].dispositiu && /Shelly EM|Contador CUPS/.test(String(rows[0].dispositiu)));
 
     const dayMax = {};
     const dayMin = {};
-    let prevVal = null;
+    const initialBaseline = deviceBaselines[deviceId];
+    let prevVal = initialBaseline !== undefined ? initialBaseline : null;
 
     for (const { ts, value } of interpolated) {
       const iso = new Date(ts).toISOString();
@@ -188,9 +190,9 @@ async function getStatisticsData({ from, to, cups }) {
 
       if (prev !== null) {
         const delta = Math.max(0, Math.round((value - prev) * 100) / 100);
-        const allocated = Math.round(delta * (pct / 100) * 100) / 100;
-        solarByTs[key] = (solarByTs[key] || 0) + allocated * scale;
-        solarByDay[day].solar += delta * scale * (pct / 100);
+        const allocatedWh = Math.round(delta * (pct / 100) * scale * 100) / 100;
+        solarByTs[key] = (solarByTs[key] || 0) + allocatedWh;
+        solarByDay[day].solar += allocatedWh;
       }
 
       prev = Math.max(prev === null ? value : prev, value);
@@ -332,8 +334,7 @@ async function getBalanceData({ from, to, cups }) {
   for (const row of balancResult.rows) {
     const key = row.timestamp.toISOString();
     if (!byTs[key]) byTs[key] = { solar: 0, consumption: null, devices: {} };
-    const scale = configLoader.getGeneratorScale(row.generator_code);
-    byTs[key].solar += parseFloat(row.allocated_wh) * scale;
+    byTs[key].solar += parseFloat(row.allocated_wh);
     byTs[key].consumption = parseFloat(row.consumption_wh);
   }
 

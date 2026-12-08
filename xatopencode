@@ -9,3 +9,15 @@ opencode -s ses_eed09f6bdffeBYGwFKBcHdDg5U
   Continue  opencode -s ses_e8bc857d1ffeA74kUl4rnG5FnP
    Consum Altres 25/10/2026
   Continue  opencode -s ses_e8bc857d1ffeA74kUl4rnG5FnP
+  Session Summary
+  ID        1794121898608_4lf7o
+  Duration  1632s
+  Model     cline:cline-free/nemotron-3.5-super-vl
+  CWD       /home/balenya/dev/balenyasostenible
+  Messages  131
+  Cost      $0.00
+  Continue  cline --id 1794121898608_4lf7o
+   Continue  cline --id 1794250510970_76tf0
+   Traçat de dades de Generacio-simulada
+  Continue  opencode -s ses_e371a1ef2ffed1xddjo9MdrGlK
+   opencode -s ses_e371a1ef2ffed1xddjo9MdrGlK

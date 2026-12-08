@@ -1083,11 +1083,13 @@ router.get('/consumptions',
 
       // Consum total per CUPS des del comptador principal (Shelly EM)
       const consumptionResult = await database.query(
-        `SELECT cups, SUM(energia_wh) as total_wh
-         FROM consums
-         WHERE cups = ANY($1::text[]) AND dispositiu LIKE 'Shelly EM%'
-           AND timestamp >= $2 AND timestamp <= $3
-         GROUP BY cups`,
+        `SELECT c.cups, SUM(c.energia_wh) as total_wh
+         FROM consums c
+         LEFT JOIN devices d ON d.id::text = c.device_id
+         WHERE c.cups = ANY($1::text[])
+           AND (d.shelly_device_id = c.cups OR c.dispositiu LIKE 'Contador CUPS%')
+           AND c.timestamp >= $2 AND c.timestamp <= $3
+         GROUP BY c.cups`,
         [cupsList, fromTs, toTs]
       );
       const consumptionByCups = {};
@@ -1118,10 +1120,9 @@ router.get('/consumptions',
           };
         }
         const pct = parseFloat(row.participation_pct) || 0;
-        const scale = configLoader.getGeneratorScale(row.generator_code);
         const allocated = parseFloat(row.allocated_wh) || 0;
-        userIntervals[uid][key].gen += allocated * scale;
-        userIntervals[uid][key].gen100 += pct > 0 ? allocated * scale * (100 / pct) : 0;
+        userIntervals[uid][key].gen += allocated;
+        userIntervals[uid][key].gen100 += pct > 0 ? allocated * (100 / pct) : 0;
       }
 
       // % de generació aprofitada a una fracció p (0..1) de participació
