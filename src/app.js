@@ -28,6 +28,7 @@ const balancRoutes = require('./routes/balanc');
 const statisticsRoutes = require('./routes/statistics');
 const energyMetricsRoutes = require('./routes/energyMetrics');
 const datadisRoutes = require('./routes/datadisRoutes');
+const selfConsumptionAgreementsRoutes = require('./routes/selfConsumptionAgreements');
 
 class ExpressApp {
   constructor() {
@@ -369,6 +370,7 @@ class ExpressApp {
     this.app.use('/api/statistics', statisticsRoutes);
     this.app.use('/api/energy-metrics', energyMetricsRoutes);
     this.app.use('/api/datadis', datadisRoutes);
+    this.app.use('/api/agreements', selfConsumptionAgreementsRoutes);
 
     // Rutas del frontend (área de usuario)
     this.app.use('/area-usuari', frontendRoutes);

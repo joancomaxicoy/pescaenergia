@@ -565,6 +565,10 @@ router.get('/participations',
           u.email as user_email,
           up.generator_code,
           up.participation_percentage,
+          up.full_name,
+          up.nif,
+          up.cups,
+          up.supply_address,
           up.assigned_by,
           up.created_at,
           up.updated_at
@@ -635,7 +639,15 @@ router.post('/participations',
         await database.connect();
       }
       
-      const { user_id, generator_code, participation_percentage } = req.body;
+      const {
+        user_id,
+        generator_code,
+        participation_percentage,
+        full_name,
+        nif,
+        cups,
+        supply_address,
+      } = req.body;
       
       // Validar datos requeridos
       if (!user_id || !generator_code || !participation_percentage) {
@@ -656,8 +668,11 @@ router.post('/participations',
       
       // Crear la participación
       const query = `
-        INSERT INTO user_participation (user_id, generator_code, participation_percentage, assigned_by)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO user_participation (
+          user_id, generator_code, participation_percentage, assigned_by,
+          full_name, nif, cups, supply_address
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING *
       `;
       
@@ -665,7 +680,11 @@ router.post('/participations',
         user_id, 
         generator_code, 
         participation_percentage, 
-        req.user.userId
+        req.user.userId,
+        full_name ? String(full_name).trim() : null,
+        nif ? String(nif).trim().toUpperCase() : null,
+        cups ? String(cups).trim().toUpperCase() : null,
+        supply_address ? String(supply_address).trim() : null,
       ]);
       
       res.status(201).json({
@@ -739,7 +758,14 @@ router.put('/participations/:id',
       }
       
       const { id } = req.params;
-      const { generator_code, participation_percentage } = req.body;
+      const {
+        generator_code,
+        participation_percentage,
+        full_name,
+        nif,
+        cups,
+        supply_address,
+      } = req.body;
       
       // Verificar que la participación existe
       const existingParticipation = await database.query(
@@ -760,14 +786,22 @@ router.put('/participations/:id',
         SET 
           generator_code = COALESCE($1, generator_code),
           participation_percentage = COALESCE($2, participation_percentage),
+          full_name = COALESCE($3, full_name),
+          nif = COALESCE($4, nif),
+          cups = COALESCE($5, cups),
+          supply_address = COALESCE($6, supply_address),
           updated_at = NOW()
-        WHERE id = $3
+        WHERE id = $7
         RETURNING *
       `;
       
       const result = await database.query(query, [
         generator_code, 
         participation_percentage, 
+        full_name !== undefined ? String(full_name).trim() : null,
+        nif !== undefined ? String(nif).trim().toUpperCase() : null,
+        cups !== undefined ? String(cups).trim().toUpperCase() : null,
+        supply_address !== undefined ? String(supply_address).trim() : null,
         id
       ]);
       

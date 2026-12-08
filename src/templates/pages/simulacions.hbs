@@ -6,7 +6,7 @@
         <div>
             <h1>Simulacions</h1>
             <div class="sim-header-subtitle">
-                Dia típic per moda i mitjanes
+                Dia típic per mitjanes
                 <span id="simPeriod"></span>
             </div>
         </div>
@@ -31,10 +31,10 @@
 
     <div id="simLoading" class="sim-loading"></div>
 
-    <!-- Card: Dia típic per moda -->
+    <!-- Card: Dia típic per mitjanes -->
     <div class="sim-card">
         <div class="sim-card-header">
-            <h2>Dia típic (per moda - valor més probable per 15 min)</h2>
+            <h2>Dia típic (mitjanes per 15 min)</h2>
         </div>
         <div class="sim-kpis">
             <div class="sim-kpi">
@@ -59,7 +59,7 @@
             </div>
         </div>
         <div class="sim-chart-container">
-            <canvas id="modeChart"></canvas>
+            <canvas id="typicalChart"></canvas>
         </div>
         <div class="sim-chart-legend">
             <div class="sim-legend-item">
@@ -76,7 +76,7 @@
     <!-- Card: Autoconsum del dia típic -->
     <div class="sim-card">
         <div class="sim-card-header">
-            <h2>Autoconsum (dia típic per moda)</h2>
+            <h2>Autoconsum (dia típic per mitjanes)</h2>
         </div>
         <div class="sim-kpis">
             <div class="sim-kpi">
@@ -97,30 +97,10 @@
         </div>
     </div>
 
-    <!-- Card: Dia típic per mitjanes -->
-    <div class="sim-card">
-        <div class="sim-card-header">
-            <h2>Dia típic (mitjanes per 15 min)</h2>
-        </div>
-        <div class="sim-chart-container">
-            <canvas id="meanChart"></canvas>
-        </div>
-        <div class="sim-chart-legend">
-            <div class="sim-legend-item">
-                <span class="sim-legend-color generation"></span>
-                <span>Generació assignada</span>
-            </div>
-            <div class="sim-legend-item">
-                <span class="sim-legend-color consumption"></span>
-                <span>Consum</span>
-            </div>
-        </div>
-    </div>
-
     <!-- Card: Simulació de bateria -->
     <div class="sim-card">
         <div class="sim-card-header">
-            <h2>Simulació de bateria (sobre el dia típic per moda)</h2>
+            <h2>Simulació de bateria (sobre el dia típic per mitjanes)</h2>
         </div>
         <div class="sim-battery-controls">
             <label>Capacitat
